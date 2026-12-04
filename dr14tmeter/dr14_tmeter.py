@@ -120,8 +120,8 @@ def main():
 
     if manage_coll:
         if not database_exists():
-            print_err("Error: The database does not exist")
-            print_err("Error: type %s --enable_database to create it." % get_exe_name())
+            print_err("The database does not exist")
+            print_err("type %s --enable_database to create it." % get_exe_name())
             return
         if options.update_paths is not None:
             update_paths(options)
@@ -132,8 +132,8 @@ def main():
     if options.query != None:
 
         if not database_exists():
-            print_err("Error: The database does not exist")
-            print_err("Error: type dr14_tmeter -q for more info.")
+            print_err("The database does not exist")
+            print_err("type dr14_tmeter -q for more info.")
             return
 
         if len(options.query) == 0:
@@ -144,8 +144,8 @@ def main():
                                     "worst", "worst_alb", "top_art",
                                     "artist", "album", "hist", "evol", "codec", "info", "genres"]:
 
-            print_err("Error: -q invalid parameter .")
-            print_err("Error: type dr14_tmeter -q for more info.")
+            print_err("-q invalid parameter .")
+            print_err("type dr14_tmeter -q for more info.")
             return
 
         if options.query[0] in ["artist", "album"] and (

@@ -252,9 +252,9 @@ def manage_collections(options):
             if db.remove_collection(path):
                 print_msg("Collection removed: %s" % path)
             else:
-                print_err("Error: no such collection: %s" % path)
+                print_err("no such collection: %s" % path)
     except ValueError as e:
-        print_err("Error: %s" % e)
+        print_err(str(e))
         return
 
     if options.list_collections:
@@ -268,9 +268,9 @@ def manage_collections(options):
 def _check_v3(db, feature):
     if db.db_version >= 3:
         return True
-    print_err("Error: %s need the database schema v3 or later "
+    print_err("%s need the database schema v3 or later "
               "(the current database is v%d)." % (feature, db.db_version))
-    print_err("Error: today v3 is available only with DR14_DEVELOPER_DB=1.")
+    print_err("today v3 is available only with DR14_DEVELOPER_DB=1.")
     return False
 
 
@@ -289,11 +289,11 @@ def update_paths(options):
     else:
         root = os.path.realpath(os.path.expanduser(options.update_paths))
         if not os.path.isdir(root):
-            print_err("Error: not a directory: %s" % root)
+            print_err("not a directory: %s" % root)
             return
         if db.find_collection(root) is None:
-            print_err("Error: %s is not inside a collection" % root)
-            print_err("Error: type %s --list_collections to see them." % get_exe_name())
+            print_err("%s is not inside a collection" % root)
+            print_err("type %s --list_collections to see them." % get_exe_name())
             return
         roots = [root]
 
