@@ -349,24 +349,33 @@ class RetirveMetadata:
         # Stream #0:0(und): Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, stereo, fltp, 255 kb/s (default
         # Stream #0:0: Audio: flac, 44100 Hz, stereo, s16
 
+        # A damaged file can report a truncated stream line, such as
+        # "Audio: mp3 (mp3float), 0 channels, fltp" (no rate): skip it.
         m = re.search(r"Stream.*Audio:(.*)$", data_txt, re_flags)
-        if m != None:
-            fmt = m.group(1)
+        if m is None:
+            raise UnreadableAudioFileException(
+                "no audio stream: %s" % track.get('file_name'))
 
-        fmt = re.split(",", fmt)
+        fmt = re.split(",", m.group(1))
 
-        #print( fmt )
-        track['codec'] = re.search(r"\s*(\w+)", fmt[0], re_flags).group(1)
-        track['sampling_rate'] = re.search(
-            r"\s*(\d+)", fmt[1], re_flags).group(1)
-        track['channel'] = re.search(
-            r"^\s*([\S][\s|\S]*[\S])\s*$", fmt[2], re_flags).group(1)
+        codec = re.search(r"\s*(\w+)", fmt[0], re_flags)
+        rate = re.search(r"\s*(\d+)\s*Hz", fmt[1], re_flags) if len(fmt) > 1 else None
+        channel = re.search(r"^\s*([\S][\s|\S]*[\S])\s*$", fmt[2],
+                            re_flags) if len(fmt) > 2 else None
+        if codec is None or rate is None or channel is None:
+            raise UnreadableAudioFileException(
+                "unreadable audio stream: %s" % track.get('file_name'))
 
-        m = re.search(r"\((\d+) bit\)", fmt[3], re_flags)
+        track['codec'] = codec.group(1)
+        track['sampling_rate'] = rate.group(1)
+        track['channel'] = channel.group(1)
+
+        sample_fmt = fmt[3] if len(fmt) > 3 else ""
+        m = re.search(r"\((\d+) bit\)", sample_fmt, re_flags)
         if m != None:
             track['bit'] = m.group(1)
         else:
-            m = re.search(r"(\d+)", fmt[3], re_flags)
+            m = re.search(r"(\d+)", sample_fmt, re_flags)
             if m != None:
                 track['bit'] = m.group(1)
             else:
