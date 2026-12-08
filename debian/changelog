@@ -1,3 +1,18 @@
+dr14tmeter (2.3.0) stable; urgency=medium
+
+  * New release 2.3.0.
+  * Add the developer database (DR14_DEVELOPER_DB=1): a separate copy of
+    the local database that is migrated to schema version 3. The normal
+    database stays at schema version 2.
+  * Add the collection management options (--add_collection,
+    --remove_collection, --list_collections) and --update_paths
+    (database schema v3).
+  * Add --only_new: measure only the files that are not yet in the local
+    database and reuse the stored results of the others (database
+    schema v3).
+
+ -- Simone Riva <simone.rva@gmail.com>  Tue, 08 Dec 2026 21:00:40 +0100
+
 dr14tmeter (2.2.0) stable; urgency=medium
 
   * New release 2.2.0.

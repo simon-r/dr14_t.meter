@@ -1,5 +1,5 @@
 .\" 
-.TH "dr14_tmeter" "1" "2.2.0" "Simone Riva" "Sound"
+.TH "dr14_tmeter" "1" "2.3.0" "Simone Riva" "Sound"
 .SH "NAME"
 \fBdr14_tmeter\fR \- compute the DR14 value of the audio files according to the algorithm described
 by the Pleasurize Music Foundation.
@@ -79,6 +79,18 @@ Disable the local DR database.
 .TP
 \fB\-\-dump_database\fR
 Dump the local DR database.
+.TP
+\fB\-\-add_collection \fIDIR\fR\fR
+Add DIR to the collections: only the tracks inside a collection are stored in the local DR database (database v3).
+.TP
+\fB\-\-remove_collection \fIDIR\fR\fR
+Remove DIR from the collections (database v3).
+.TP
+\fB\-\-list_collections\fR
+List the collections of the local DR database (database v3).
+.TP
+\fB\-\-update_paths [\fIDIR\fR]\fR
+Recursively store the paths of the already analysed tracks of all the collections, or only of DIR, without computing the DR again (database v3).
 .TP
 \fB\-q, \-\-query [\fIQUERY\fR ...]\fR
 Query the database. Options: [\-q] [\-q top #nr] [\-q worst #nr] [\-q top_alb #nr] [\-q worst_alb #nr] [\-q top_art #nr #mt] [\-q artist "name" #nr] [\-q album "name" #nr] [\-q hist] [\-q evol] [\-q codec] [\-q info] [\-q genres #nr] [\-q help]

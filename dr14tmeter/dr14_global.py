@@ -15,7 +15,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import sys
 import re
 import threading
 import subprocess
@@ -26,7 +25,7 @@ from dr14tmeter.out_messages import print_msg
 ###########################
 # Current version
 v_major = 2
-v_minor = 2
+v_minor = 3
 v_revision = 0
 ###########################
 
@@ -79,6 +78,20 @@ class TestVer(threading.Thread):
         _dr14_get_latest_version()
 
 
+# Latest released version: debian/version.txt on the master branch, a single
+# line "major.minor.revision". Keep it equal to v_major.v_minor.v_revision.
+VERSION_URL = "https://raw.githubusercontent.com/simon-r/dr14_t.meter/refs/heads/master/debian/version.txt"
+
+
+def parse_version(text):
+    """Return (major, minor, revision) from the content of version.txt,
+    or None if it is not a version."""
+    m = re.match(r"\s*(\d+)\.(\d+)\.(\d+)\s*$", text)
+    if m is None:
+        return None
+    return tuple(int(g) for g in m.groups())
+
+
 def _dr14_get_latest_version():
 
     global l_major
@@ -86,41 +99,19 @@ def _dr14_get_latest_version():
     global l_revision
     global lock_ver
 
-    ver_url = "https://raw.githubusercontent.com/simon-r/dr14_t.meter/refs/heads/gh-pages/ver.html"
-    #print_msg ( ver_url )
-
     try:
-        if sys.version_info[0] > 2:
-            import urllib.request
-            opener = urllib.request.FancyURLopener({})
-            f = opener.open(ver_url)
-            vr = f.read()
-            vr = vr.decode()
-        else:
-            import urllib
-            opener = urllib.FancyURLopener({})
-            f = opener.open(ver_url)
-            vr = f.read()
-    except:
+        import urllib.request
+        with urllib.request.urlopen(VERSION_URL, timeout=10) as f:
+            vr = f.read().decode("utf-8")
+    except Exception:
         return
 
-    re_flags = (re.MULTILINE | re.IGNORECASE | re.UNICODE)
-    m = re.search(
-        r"<div\s+id=\"version\">\s*(\d+)\.(\d+)\.(\d+)\s*</div>", vr, re_flags)
-
-    if m == None:
+    ver = parse_version(vr)
+    if ver is None:
         return
 
     lock_ver.acquire()
-    if len(m.groups()) == 3:
-        l_major = int(m.groups()[0])
-        l_minor = int(m.groups()[1])
-        l_revision = int(m.groups()[2])
-    else:
-        l_major = 0
-        l_minor = 0
-        l_revision = 0
-
+    (l_major, l_minor, l_revision) = ver
     lock_ver.release()
 
 
