@@ -588,6 +588,27 @@ class dr_database:
             "where path = ? or substr( path , 1 , ? ) = ? ;",
             (root, len(prefix), prefix))
 
+    def get_measured_tracks(self, paths):
+        """Stored results of the files at the given paths, as a dict
+        realpath -> {'sha1', 'dr14', 'dB_peak', 'dB_rms', 'duration'}.
+        Paths with no stored track are left out."""
+        self._require_v3()
+        paths = [os.path.realpath(p) for p in paths]
+        res = {}
+        chunk = 500
+        for i in range(0, len(paths), chunk):
+            part = paths[i:i + chunk]
+            q = ("select TrackPath.path , Track.sha1 , DR.DR , Track.peak , "
+                 "Track.rms , Track.duration from TrackPath "
+                 "join Track on Track.Id = TrackPath.IdTrack "
+                 "join DR_Track on DR_Track.IdTrack = Track.Id "
+                 "join DR on DR.Id = DR_Track.IdDr "
+                 "where TrackPath.path in ( %s ) ;" % " , ".join("?" * len(part)))
+            for (path, sha1, dr, peak, rms, duration) in self.query(q, tuple(part)):
+                res[path] = {'sha1': sha1, 'dr14': dr, 'dB_peak': peak,
+                             'dB_rms': rms, 'duration': duration}
+        return res
+
     def add_track_paths(self, pairs):
         """Store (IdTrack, path) pairs. Return the number of new rows."""
         return self._write_v3(

@@ -59,6 +59,21 @@ def invite_database():
     print_msg("")
 
 
+def only_new_available():
+    # --only_new reads the paths of the measured tracks from the local
+    # database: it must be enabled and have the schema v3
+    if not db_is_enabled() or not database_exists():
+        print_err("--only_new needs the local DR database.")
+        print_err("type %s --enable_database to create it." % get_exe_name())
+        return False
+    db = dr_database_singletone().get()
+    if db.db_version < 3:
+        print_err("--only_new needs the database schema v3 (the current database is v%d)."
+                  % db.db_version)
+        return False
+    return True
+
+
 def main():
 
     options = parse_args()
@@ -171,6 +186,9 @@ def main():
 
     if not(os.path.exists(path_name)):
         print_msg("Error: The input directory \"%s\"  does not exist!" % path_name)
+        return
+
+    if options.only_new and not only_new_available():
         return
 
     if options.out_dir and not(os.path.exists(options.out_dir)):

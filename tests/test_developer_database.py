@@ -527,5 +527,57 @@ class UpdatePathsTests(DatabaseTestBase):
         self.assertIn("schema v3", result.stderr)
 
 
+class OnlyNewTests(DatabaseTestBase):
+    """--only_new: measure only the files not yet in the database."""
+
+    make_wav = UpdatePathsTests.make_wav
+
+    def scan(self, *args):
+        out = self.make_dir("out")
+        for f in os.listdir(out):
+            os.unlink(os.path.join(out, f))
+        result = self.run_cli("--skip_version_check", "-o", out, *args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        tables = os.listdir(out)
+        table = None
+        if tables:
+            with open(os.path.join(out, tables[0]), encoding="utf-8-sig") as f:
+                table = f.read()
+        return result.stderr, table
+
+    def test_only_new_files_are_measured(self):
+        self.create_normal_database()
+        music = self.make_dir("music")
+        album = self.make_dir("music", "album")
+        self.make_wav(os.path.join(album, "01.wav"), 1, 11)
+        self.make_wav(os.path.join(album, "02.wav"), 2, 12)
+        (_, full_table) = self.scan("-r", music)
+
+        self.make_wav(os.path.join(album, "03.wav"), 3, 13)
+        (log, table) = self.scan("-r", "--only_new", music)
+        self.assertEqual(log.count("(stored)"), 2)
+        self.assertRegex(log, r"03\.wav +DR \d+\n")
+        self.assertIn("Number of files:    3", table)
+        self.assertEqual(self.db.query("select count(*) from Track"), [(3,)])
+        # the stored rows of 01 and 02 are the same as in the full scan
+        for line in full_table.splitlines():
+            if "01.wav" in line or "02.wav" in line:
+                self.assertIn(line.split("dB")[0], table)
+
+        (log, table) = self.scan("-r", "--only_new", music)
+        self.assertIn("Skipped directory (all files already measured)", log)
+        self.assertNotIn("(stored)", log)
+        self.assertIsNone(table)
+
+    def test_only_new_needs_v3_database(self):
+        self.create_normal_database()
+        album = self.make_dir("music", "album")
+        self.make_wav(os.path.join(album, "01.wav"), 1)
+        result = self.run_cli("--skip_version_check", "--only_new", album,
+                              DR14_DEVELOPER_DB="0")
+        self.assertIn("schema v3", result.stderr)
+        self.assertNotIn("Scanning directory", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -28,6 +28,8 @@ from dr14tmeter import dr14_global
 from dr14tmeter import dr14_config as config
 from dr14tmeter import audio_analysis as aa
 from dr14tmeter.dynamic_range_meter import DynamicRangeMeter, TextTable, BBcodeTable, HtmlTable, MediaWikiTable
+from dr14tmeter.audio_decoder import AudioDecoder
+from dr14tmeter.database import dr_database_singletone
 from dr14tmeter.out_messages import print_msg
 
 
@@ -93,6 +95,16 @@ def scan_dir_list(subdirlist, options, out_dir):
         dr = DynamicRangeMeter()
         dr.write_to_local_db(config.db_is_enabled())
 
+        if options.only_new:
+            (audio_files, measured) = measured_tracks(cur_dir)
+            if audio_files and len(measured) == len(audio_files):
+                print_msg("\n" + "=" * 60)
+                print_msg("%s Skipped directory (all files already measured):" % dir_tag)
+                print_msg("    %s" % cur_dir)
+                success = True
+                continue
+            dr.set_measured(measured)
+
         print_msg("\n" + "=" * 60)
         print_msg("%s Scanning directory:" % dir_tag)
         print_msg("    %s" % cur_dir)
@@ -140,6 +152,24 @@ def list_rec_dirs(basedir, subdirlist=None):
             list_rec_dirs(item, subdirlist)
 
     return subdirlist
+
+
+def measured_tracks(dir_name):
+    """Return (audio_files, measured): the audio files of dir_name, and the
+    results stored in the local database for those of them that were already
+    measured, keyed by file name."""
+    formats = AudioDecoder().formats
+    audio_files = [f for f in sorted(os.listdir(dir_name))
+                   if os.path.splitext(f)[1] in formats and
+                   os.path.isfile(os.path.join(dir_name, f))]
+
+    real = dict((os.path.realpath(os.path.join(dir_name, f)), f)
+                for f in audio_files)
+    db = dr_database_singletone().get()
+    stored = db.get_measured_tracks(list(real.keys()))
+
+    measured = dict((real[path], res) for (path, res) in stored.items())
+    return audio_files, measured
 
 
 def existing_results(dir_name, options):

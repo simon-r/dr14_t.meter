@@ -13,6 +13,7 @@ Supported formats: FLAC, MP3, Ogg Vorbis, Opus, MP4/M4A, WAV, WavPack, AC3, WMA,
 | `dr14_tmeter -f FILE` | Measures a single file and prints its DR, peak and RMS. |
 | `dr14_tmeter --files_list LIST` | Measures the files listed in `LIST`, one path per line, or read from standard input if `LIST` is omitted. |
 | `--no_overwrite` | Skips the directories that already contain result files. With `-r`, it analyses only new albums. |
+| `--only_new` | Measures only the audio files whose path is not yet in the local database, and reuses the stored values of the others for the album DR and the result files. Directories with no new file are skipped. Use it with `-r`. It needs database schema v3, which is currently available only with the [developer database](#developer-database). |
 | `-1` | Uses a single CPU core. By default, half of the cores are used. |
 | `--quiet` | Hides the progress messages. |
 | `--skip_version_check` | Skips the online check for a newer version. |
@@ -56,6 +57,7 @@ Once enabled, the results of every directory scan, including `-r`, are stored au
 - Each track is identified by a hash of its audio data, so measuring an album again does not create duplicates, even if the files were moved or renamed.
 - Single-file scans (`-f`) and runs with `-n` are **not** stored.
 - Directories skipped by `--no_overwrite` are not stored either. To add an already measured collection to the database, run a plain `dr14_tmeter -r` on it once.
+- With schema v3, the path of each stored track is recorded too, but only for the directories inside a collection. `--only_new` relies on these paths: files outside the collections, files that could not be read and runs with `-n` are never recorded, so they are measured again on every run.
 
 ### Querying it
 

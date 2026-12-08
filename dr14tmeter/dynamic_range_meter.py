@@ -71,9 +71,31 @@ class DynamicRangeMeter:
         self.compute_dr = ComputeDR14()
         self.__write_to_local_db = False
         self.coll_dir = os.path.realpath(get_collection_dir())
+        self.__measured = {}
 
     def write_to_local_db(self, f=False):
         self.__write_to_local_db = f
+
+    def set_measured(self, measured):
+        """Results already stored in the local database, keyed by file name
+        (no directory): scan_dir and scan_mp reuse them instead of decoding
+        those files again."""
+        self.__measured = dict(measured)
+
+    def __stored_result(self, file_name):
+        m = self.__measured[file_name]
+        duration = m['duration']
+        if duration is None:
+            dur_str = ""
+        else:
+            sec = int(round(float(duration)))
+            dur_str = "%d:%02d" % (sec // 60, sec % 60)
+        return {'file_name': file_name,
+                'dr14':      m['dr14'],
+                'dB_peak':   m['dB_peak'],
+                'dB_rms':    m['dB_rms'],
+                'duration':  dur_str,
+                'sha1':      m['sha1']}
 
     def scan_file(self, file_name):
 
@@ -107,6 +129,15 @@ class DynamicRangeMeter:
         at = AudioTrack()
         for file_name in dir_list:
             full_file = os.path.join(dir_name, file_name)
+
+            if file_name in self.__measured:
+                res = self.__stored_result(file_name)
+                self.dr14 = self.dr14 + res['dr14']
+                self.res_list.append(res)
+                self.__scanned_cnt += 1
+                print_msg(progress_line(self.__scanned_cnt, self.__tot_cnt, file_name,
+                                        "DR %d (stored)" % int(res['dr14'])))
+                continue
 
             #print_msg( full_file )
             if at.open(full_file):
@@ -206,17 +237,30 @@ class DynamicRangeMeter:
 
         ad = AudioDecoder()
 
+        # files_list mode has full paths: the stored results are only used
+        # for a directory scan
+        measured = self.__measured if files_list is None else {}
+
         jobs = []
+        stored = []
         for file_name in dir_list:
             (fn, ext) = os.path.splitext(file_name)
             if ext in ad.formats:
+                if file_name in measured:
+                    stored.append(self.__stored_result(file_name))
+                    continue
                 job = SharedDrResObj()
                 job.file_name = file_name
                 job.dir_name = dir_name
                 jobs.append(job)
 
-        if len(jobs) == 0:
+        if len(jobs) == 0 and len(stored) == 0:
             return 0
+
+        tot = len(jobs) + len(stored)
+        for (i, res) in enumerate(stored):
+            print_msg(progress_line(i + 1, tot, res['file_name'],
+                                    "DR %d (stored)" % int(res['dr14'])))
 
         job_queue_sh = mp.Queue()
         res_queue_sh = mp.Queue()
@@ -242,10 +286,11 @@ class DynamicRangeMeter:
         for i in range(len(jobs)):
             res = res_queue_sh.get()
             results.append(res)
+            cnt = len(stored) + i + 1
             if res.fail:
-                print_msg(progress_line(i + 1, len(jobs), res.file_name, "- fail -"))
+                print_msg(progress_line(cnt, tot, res.file_name, "- fail -"))
             else:
-                print_msg(progress_line(i + 1, len(jobs), res.file_name,
+                print_msg(progress_line(cnt, tot, res.file_name,
                                         "DR %d" % int(res.dr14)))
             flush_msg()
 
@@ -256,7 +301,7 @@ class DynamicRangeMeter:
 
         succ = 0
 
-        self.res_list = []
+        self.res_list = list(stored)
 
         #i = 0
 

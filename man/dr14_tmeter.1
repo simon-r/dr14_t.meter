@@ -26,6 +26,9 @@ File or directory to analyze.
 \fB\-r, \-\-recursive\fR
 Scan recursively the subdirectories.
 .TP
+\fB\-\-only_new\fR
+Measure only the audio files that are not yet in the local DR database (schema v3); the stored results of the other files are reused for the album DR and the result files, and the directories with no new file are skipped. Useful with \-r.
+.TP
 \fB\-f, \-\-file\fR
 Compute the DR14 of a single file and exit.
 .TP

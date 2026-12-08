@@ -40,6 +40,11 @@ def parse_args():
                       dest="recursive",
                       help="Scan recursively the subdirectories")
 
+    g_in.add_argument("--only_new",
+                      action="store_true",
+                      dest="only_new",
+                      help="Measure only the audio files that are not yet in the local DR database (schema v3); the stored results of the other files are reused for the album DR and the result files, and the directories with no new file are skipped. Useful with -r")
+
     g_in.add_argument("-f", "--file",
                       action='store_true',
                       dest="scan_file",
