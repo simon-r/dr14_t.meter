@@ -10,6 +10,8 @@ dr14tmeter (2.3.0) stable; urgency=medium
   * Add --only_new: measure only the files that are not yet in the local
     database and reuse the stored results of the others (database
     schema v3).
+  * The check for a new version reads debian/version.txt on GitHub and
+    works again with Python 3.14.
 
  -- Simone Riva <simone.rva@gmail.com>  Tue, 08 Dec 2026 21:00:40 +0100
 
